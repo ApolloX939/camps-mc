@@ -1,0 +1,99 @@
+package io.github.apollox939.camps;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.UUID;
+import org.bukkit.DyeColor;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+class CampTest {
+    static final UUID OWNER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    static final UUID FRIEND = UUID.fromString("00000000-0000-0000-0000-000000000002");
+
+    Camp sample() {
+        Camp c = Camp.create(7, OWNER, "Alice");
+        c.members.put(FRIEND, "Bob");
+        c.color = DyeColor.LIME;
+        c.size = 2;
+        c.cube = true;
+        c.open = true;
+        c.showShield = true;
+        c.place("Survival", 10, 64, -5, new Camp.Spot("Survival", 1.5, 70, 2.5, 90f, 10f));
+        c.floorGlass.add(Camp.key(1, 0, 2));
+        c.walls.put(Camp.key(-10, 3, 0), Camp.Wall.OPENING);
+        c.walls.put(Camp.key(-10, 4, 0), Camp.Wall.GLASS);
+        c.ownColors.put(Camp.key(1, 0, 2), DyeColor.RED);
+        c.kept.add(3);
+        c.shell.add(Camp.key(-10, 3, 0));
+        c.cubeArt.put(Camp.key(0, 19, 0), new Camp.Art(Camp.Wall.GLASS, DyeColor.BLUE));
+        c.under.put(Camp.key(3, -1, 3), "minecraft:grass_block[snowy=false]");
+        return c;
+    }
+
+    @Test
+    void newCampsHaveTheirOwnersName() {
+        Camp c = Camp.create(1, OWNER, "Alice");
+        assertEquals("Alice's Camp", c.name);
+        assertEquals(0, c.size);
+        assertFalse(c.isPlaced());
+    }
+
+    @Test
+    void savesAndLoadsEverything() {
+        YamlConfiguration yml = new YamlConfiguration();
+        sample().save(yml);
+        Camp c = Camp.load(7, YamlConfiguration.loadConfiguration(new java.io.StringReader(yml.saveToString())));
+        assertEquals(OWNER, c.owner);
+        assertEquals("Alice", c.ownerName);
+        assertEquals("Bob", c.members.get(FRIEND));
+        assertEquals(DyeColor.LIME, c.color);
+        assertEquals(2, c.size);
+        assertTrue(c.cube && c.open && c.showShield);
+        assertTrue(c.isPlaced());
+        assertEquals("Survival", c.world);
+        assertEquals(10, c.x);
+        assertEquals(64, c.y);
+        assertEquals(-5, c.z);
+        assertEquals(90f, c.back.yaw());
+        assertTrue(c.floorGlass.contains(Camp.key(1, 0, 2)));
+        assertEquals(Camp.Wall.OPENING, c.walls.get(Camp.key(-10, 3, 0)));
+        assertEquals(DyeColor.RED, c.ownColors.get(Camp.key(1, 0, 2)));
+        assertTrue(c.kept.contains(3));
+        assertTrue(c.shell.contains(Camp.key(-10, 3, 0)));
+        assertEquals(new Camp.Art(Camp.Wall.GLASS, DyeColor.BLUE), c.cubeArt.get(Camp.key(0, 19, 0)));
+        assertEquals("minecraft:grass_block[snowy=false]", c.under.get(Camp.key(3, -1, 3)));
+    }
+
+    @Test
+    void packingForgetsWhereItWas() {
+        Camp c = sample();
+        c.packed();
+        assertFalse(c.isPlaced());
+        assertNull(c.world);
+        assertNull(c.back);
+    }
+
+    @Test
+    void accessRules() {
+        Camp c = Camp.create(1, OWNER, "Alice");
+        c.members.put(FRIEND, "Bob");
+        UUID stranger = UUID.randomUUID();
+        assertTrue(c.canBuild(OWNER));
+        assertTrue(c.canBuild(FRIEND));
+        assertFalse(c.canBuild(stranger));
+        c.open = true;
+        assertTrue(c.canBuild(stranger));
+    }
+
+    @Test
+    void keysRoundTrip() {
+        int[] p = Camp.unkey(Camp.key(-3, 12, 40));
+        assertEquals(-3, p[0]);
+        assertEquals(12, p[1]);
+        assertEquals(40, p[2]);
+    }
+}

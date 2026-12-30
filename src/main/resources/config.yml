@@ -1,0 +1,14 @@
+# Worlds camps can't be set up in.
+disabled-worlds: []
+
+# Blocks kept free between two camps.
+gap: 1
+
+# Keep water and lava out of camps (they can't flow in through the walls or ceiling).
+air-shield: true
+
+# Dye a camp block (right-click it) to give it its own color; a water bucket washes it off.
+individual-colors: true
+
+# The crafting recipes for the camp parts, the camp and its upgrades.
+craft: true

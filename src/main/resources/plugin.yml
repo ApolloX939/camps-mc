@@ -1,0 +1,38 @@
+name: Camps
+version: '${version}'
+main: io.github.apollox939.camps.CampsPlugin
+api-version: '1.21'
+description: A camp you carry in your pocket, set up anywhere and pack up again with everything in it.
+author: ApolloX939
+website: https://github.com/ApolloX939/camps-mc
+softdepend: [GriefPrevention, WorldGuard, BentoBox]
+commands:
+  camp_recover:
+    description: Get the item of one of your packed camps back.
+    usage: /camp_recover [id] [player]
+    permission: camps.use
+  camp_give:
+    description: Give a camp's item to a player.
+    usage: /camp_give <id> [player]
+    permission: camps.admin
+  camps_admin:
+    description: Every camp, to go to, repair, get or pack up.
+    usage: /camps_admin
+    permission: camps.admin
+  camps:
+    description: Give camp items, export or import camp codes, or reload the settings.
+    usage: /camps give <item> [player] [amount] | /camps reload | /camps export <code> | /camps import <file>
+    permission: camps.admin
+permissions:
+  camps.use:
+    description: Use /camp_recover for your own camps.
+    default: true
+  camps.admin:
+    description: Manage, pack and build in every camp; the admin commands.
+    default: op
+    children:
+      camps.use: true
+      camps.paste: true
+  camps.paste:
+    description: Paste camp codes with the Camp Data Tool.
+    default: op
