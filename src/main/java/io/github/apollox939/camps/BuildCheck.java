@@ -117,7 +117,7 @@ public final class BuildCheck {
             Method inWorld = Class.forName("world.bentobox.bentobox.managers.IslandWorldManager")
                     .getMethod("inWorld", Location.class);
             Method islandAt = Class.forName("world.bentobox.bentobox.managers.IslandsManager")
-                    .getMethod("getIslandAt", Location.class);
+                    .getMethod("getProtectedIslandAt", Location.class);
             Class<?> userC = Class.forName("world.bentobox.bentobox.api.user.User");
             Method user = userC.getMethod("getInstance", Player.class);
             Class<?> flagC = Class.forName("world.bentobox.bentobox.api.flags.Flag");
@@ -127,7 +127,7 @@ public final class BuildCheck {
             return (p, l) -> {
                 if (!(Boolean) inWorld.invoke(iwm, l)) return null;
                 Optional<?> island = (Optional<?>) islandAt.invoke(islands, l);
-                if (island.isEmpty()) return "it's outside any island";
+                if (island.isEmpty()) return "it isn't all on an island you can build on";
                 return (Boolean) allowed.invoke(island.get(), user.invoke(null, p), place) ? null
                         : "it's on someone else's island";
             };
