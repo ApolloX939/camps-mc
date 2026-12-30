@@ -33,6 +33,7 @@ class CampCodesTest {
         from.walls.put("0,3,-10", Camp.Wall.OPENING);
         from.kept.add(3);
         from.members.put(UUID.randomUUID(), "Carol");
+        from.look = "minecraft:oak_sapling";
         Camp to = Camp.create(2, UUID.randomUUID(), "Bob");
         to.copyLayout(from);
         assertEquals(2, to.size);
@@ -43,5 +44,6 @@ class CampCodesTest {
         assertTrue(to.kept.isEmpty());
         assertTrue(to.members.isEmpty());
         assertEquals("Bob", to.ownerName);
+        assertEquals("minecraft:oak_sapling", to.look);
     }
 }

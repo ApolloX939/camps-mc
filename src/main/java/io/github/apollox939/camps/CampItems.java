@@ -76,12 +76,20 @@ public final class CampItems {
             meta.lore(lore);
             meta.getPersistentDataContainer().set(idKey, PersistentDataType.INTEGER, c.id);
             meta.setMaxStackSize(1);
+            NamespacedKey look = c.look == null ? null : NamespacedKey.fromString(c.look);
+            if (look != null) meta.setItemModel(look);      // still a lodestone, it only looks like the item
         });
         return item;
     }
 
     private static Component gray(String s) {
         return Component.text(s, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
+    }
+
+    /** The look of an item for a packed camp: its own item model if it has one, else its item's. */
+    public static String lookOf(ItemStack item) {
+        if (item.hasItemMeta() && item.getItemMeta().hasItemModel()) return item.getItemMeta().getItemModel().toString();
+        return item.getType().getKey().toString();
     }
 
     /** What camp item this is, or null for any other item. */

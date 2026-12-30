@@ -9,6 +9,9 @@ up again with everything inside. It's a port of the [Camps](https://gitlab.com/A
   lodestone) in the middle, and you're moved into it.
 - **Right-click the camp node** to manage the camp: its name, whether anyone can build in it, its members (up to
   12), its color, whether its air shield shows, and its upgrades.
+- **Give a packed camp its own look**: click the look button in the manage window with any item, and the packed camp
+  item looks like that item (it's only copied; you keep it). Click it with nothing to go back to the lodestone. Set up,
+  it's a normal camp node.
 - **Punch the camp node** to see the camp's area for a minute (punch it again to hide it).
 - **Sneak-punch the camp node** (or dig it) to pack the camp up. Everything in it, chests and all, goes into the camp
   item, and the land comes back as it was.

@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -20,6 +21,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 public final class ManageMenu extends Menu {
     static final int[] SIZE_SLOTS = {19, 20, 21, 22};
     static final int CUBE_SLOT = 25;
+    static final int LOOK_SLOT = 6;
 
     private final CampsPlugin plugin;
     private final Camp c;
@@ -43,6 +45,7 @@ public final class ManageMenu extends Menu {
         inv.setItem(4, button(c.showShield ? Material.LIGHT_BLUE_STAINED_GLASS : Material.GLASS,
                 c.showShield ? "Air shield: shown" : "Air shield: hidden",
                 "Faint particles in the camp's color on its walls and ceiling", "Click to change"));
+        inv.setItem(LOOK_SLOT, lookButton());
         inv.setItem(8, button(Material.BOOK, "Camp " + c.id, "Owner: " + c.ownerName, "Size: " + w + "x" + w,
                 c.cube ? "Cube camp" : "Air shield walls", "Punch the camp node to see its area",
                 "Sneak-punch the camp node to pack it up"));
@@ -55,6 +58,20 @@ public final class ManageMenu extends Menu {
         inv.setItem(24, button(Material.GRAY_STAINED_GLASS_PANE, "Cube Upgrade", "Walls and a ceiling of camp base"));
         inv.setItem(CUBE_SLOT, c.cube ? plugin.items().make(CampItems.Kind.CUBE, 1)
                 : button(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "Empty", "Put a Camp Cube Upgrade here"));
+    }
+
+    /** The packed camp's look: the item it looks like, or a lodestone. */
+    private ItemStack lookButton() {
+        String[] lore = c.look == null
+                ? new String[] {"How the camp looks while it's packed up", "Click with an item to copy its look",
+                        "(the item stays yours)"}
+                : new String[] {"How the camp looks while it's packed up", "Click with an item to copy its look",
+                        "(the item stays yours)", "Click with nothing to go back to a lodestone"};
+        ItemStack b = button(Material.LODESTONE, c.look == null ? "Looks like: a camp"
+                : "Looks like: " + c.look.replaceFirst("^minecraft:", "").replace('_', ' '), lore);
+        NamespacedKey key = c.look == null ? null : NamespacedKey.fromString(c.look);
+        if (key != null) b.editMeta(meta -> meta.setItemModel(key));
+        return b;
     }
 
     static String pretty(DyeColor color) {
@@ -91,6 +108,13 @@ public final class ManageMenu extends Menu {
             case 3 -> new ColorMenu(plugin, viewer, c).open();
             case 4 -> {
                 c.showShield = !c.showShield;
+                plugin.store().save(c);
+                refresh();
+            }
+            case LOOK_SLOT -> {
+                ItemStack cursor = viewer.getItemOnCursor();
+                String look = cursor.getType().isAir() ? null : CampItems.lookOf(cursor);
+                c.look = "minecraft:lodestone".equals(look) ? null : look;
                 plugin.store().save(c);
                 refresh();
             }

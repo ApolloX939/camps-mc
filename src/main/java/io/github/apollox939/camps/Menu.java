@@ -10,6 +10,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -67,15 +68,26 @@ public abstract class Menu implements InventoryHolder {
         @EventHandler
         public void onClick(InventoryClickEvent e) {
             if (!(e.getView().getTopInventory().getHolder() instanceof Menu m)) return;
+            boolean top = e.getClickedInventory() == m.inv;
+            // their own inventory works as usual (to pick an item up and drop it on a button), except what would
+            // reach into the window: shift-clicks (handed to the menu) and double-click collecting
+            if (e.getClickedInventory() != null && !top && !e.isShiftClick() && e.getClick() != ClickType.DOUBLE_CLICK) {
+                return;
+            }
             e.setCancelled(true);
             if (e.getClickedInventory() == null) return;
-            int slot = e.getClickedInventory() == m.inv ? e.getSlot() : -1 - e.getSlot();
-            m.click(e, slot);
+            m.click(e, top ? e.getSlot() : -1 - e.getSlot());
         }
 
         @EventHandler
         public void onDrag(InventoryDragEvent e) {
-            if (e.getView().getTopInventory().getHolder() instanceof Menu) e.setCancelled(true);
+            if (!(e.getView().getTopInventory().getHolder() instanceof Menu m)) return;
+            for (int raw : e.getRawSlots()) {
+                if (raw < m.inv.getSize()) {
+                    e.setCancelled(true);
+                    return;
+                }
+            }
         }
 
         @EventHandler

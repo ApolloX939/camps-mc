@@ -38,6 +38,8 @@ public final class Camp {
     public int size;
     public boolean cube;
     public boolean showShield;
+    /** The item model a packed camp shows (an item's id, like "minecraft:diamond"), or null for a lodestone. */
+    public String look;
 
     /** Where its camp node is while it's placed; world is null when it's packed. */
     public String world;
@@ -92,6 +94,7 @@ public final class Camp {
         color = from.color;
         size = from.size;
         cube = from.cube;
+        look = from.look;
         floorGlass.clear();
         floorGlass.addAll(from.floorGlass);
         shell.clear();
@@ -143,6 +146,7 @@ public final class Camp {
         s.set("size", size);
         s.set("cube", cube);
         s.set("show-shield", showShield);
+        s.set("look", look);
         if (isPlaced()) {
             s.set("placed.world", world);
             s.set("placed.x", x);
@@ -186,6 +190,7 @@ public final class Camp {
         c.size = s.getInt("size");
         c.cube = s.getBoolean("cube");
         c.showShield = s.getBoolean("show-shield");
+        c.look = s.getString("look");
         if (s.isString("placed.world")) {
             Spot back = null;
             if (s.isString("placed.back.world")) {

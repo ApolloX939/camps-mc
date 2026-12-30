@@ -31,6 +31,7 @@ class CampTest {
         c.shell.add(Camp.key(-10, 3, 0));
         c.cubeArt.put(Camp.key(0, 19, 0), new Camp.Art(Camp.Wall.GLASS, DyeColor.BLUE));
         c.under.put(Camp.key(3, -1, 3), "minecraft:grass_block[snowy=false]");
+        c.look = "minecraft:diamond";
         return c;
     }
 
@@ -66,6 +67,15 @@ class CampTest {
         assertTrue(c.shell.contains(Camp.key(-10, 3, 0)));
         assertEquals(new Camp.Art(Camp.Wall.GLASS, DyeColor.BLUE), c.cubeArt.get(Camp.key(0, 19, 0)));
         assertEquals("minecraft:grass_block[snowy=false]", c.under.get(Camp.key(3, -1, 3)));
+        assertEquals("minecraft:diamond", c.look);
+    }
+
+    @Test
+    void aNewCampLooksLikeACamp() {
+        assertNull(Camp.create(1, OWNER, "Alice").look);
+        YamlConfiguration yml = new YamlConfiguration();
+        Camp.create(1, OWNER, "Alice").save(yml);
+        assertNull(Camp.load(1, yml).look);
     }
 
     @Test
