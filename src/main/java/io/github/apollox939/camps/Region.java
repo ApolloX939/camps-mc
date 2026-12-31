@@ -3,6 +3,7 @@ package io.github.apollox939.camps;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -10,16 +11,20 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntitySnapshot;
+import org.bukkit.entity.Hanging;
+import org.bukkit.entity.Painting;
 import org.bukkit.entity.Player;
 import org.bukkit.structure.Structure;
 import org.bukkit.structure.StructureManager;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 
 /**
  * Saves a box of the world to files and puts it back: the blocks with everything in them (chests, furnaces, signs...)
@@ -40,11 +45,18 @@ public final class Region {
         YamlConfiguration yml = new YamlConfiguration();
         List<Map<String, Object>> list = new ArrayList<>();
         for (Entity e : entities(w, b)) {
-            EntitySnapshot snap = e.createSnapshot();
-            if (snap == null) continue;
             Location l = e.getLocation();
-            list.add(Map.of("data", snap.getAsString(), "x", l.getX() - b.minX(), "y", l.getY() - b.minY(),
-                    "z", l.getZ() - b.minZ(), "yaw", (double) l.getYaw(), "pitch", (double) l.getPitch()));
+            if (e instanceof Painting p) {
+                l = paintingSpot(l.toVector(), p.getFacing(), p.getArt().getBlockWidth(), p.getArt().getBlockHeight())
+                        .toLocation(w, l.getYaw(), l.getPitch());
+            }
+            if (e instanceof Hanging) {
+                // A snapshot leaves out where it hangs, which way it faces, a frame's item and a painting's picture.
+                list.add(entry("nbt", Base64.getEncoder().encodeToString(Bukkit.getUnsafe().serializeEntity(e)), l, b));
+                continue;
+            }
+            EntitySnapshot snap = e.createSnapshot();
+            if (snap != null) list.add(entry("data", snap.getAsString(), l, b));
         }
         yml.set("entities", list);
         yml.save(new File(folder, name + ".entities.yml"));
@@ -64,10 +76,13 @@ public final class Region {
         YamlConfiguration yml = YamlConfiguration.loadConfiguration(ents);
         for (Map<?, ?> m : yml.getMapList("entities")) {
             try {
-                EntitySnapshot snap = Bukkit.getEntityFactory().createEntitySnapshot((String) m.get("data"));
                 Location l = new Location(w, b.minX() + num(m.get("x")), b.minY() + num(m.get("y")),
                         b.minZ() + num(m.get("z")), (float) num(m.get("yaw")), (float) num(m.get("pitch")));
-                snap.createEntity(l);
+                if (m.get("nbt") instanceof String nbt) {
+                    Bukkit.getUnsafe().deserializeEntity(Base64.getDecoder().decode(nbt), w, false, false).spawnAt(l);
+                } else {
+                    Bukkit.getEntityFactory().createEntitySnapshot((String) m.get("data")).createEntity(l);
+                }
             } catch (RuntimeException e) {
                 Bukkit.getLogger().warning("[Camps] Couldn't put an entity back: " + e);
             }
@@ -127,6 +142,32 @@ public final class Region {
             if (b.contains(l.getBlockX(), l.getBlockY(), l.getBlockZ())) out.add(e);
         }
         return out;
+    }
+
+    /** One saved entity: its data under key, and where it is in the box. */
+    private static Map<String, Object> entry(String key, String data, Location l, Box b) {
+        return Map.of(key, data, "x", l.getX() - b.minX(), "y", l.getY() - b.minY(), "z", l.getZ() - b.minZ(),
+                "yaw", (double) l.getYaw(), "pitch", (double) l.getPitch());
+    }
+
+    /**
+     * A point in the block a painting hangs from, given its middle, the way it faces and its size in blocks. Spawned
+     * there, it hangs where it was; spawned at its middle, a painting an even number of blocks wide or high would move
+     * half a block over and could fall off.
+     */
+    static Vector paintingSpot(Vector middle, BlockFace facing, int width, int height) {
+        // An even number of blocks wide, its middle is half a block counterclockwise (seen from above) from the way
+        // it faces; an even number high, half a block up.
+        BlockFace ccw = switch (facing) {
+            case NORTH -> BlockFace.WEST;
+            case WEST -> BlockFace.SOUTH;
+            case SOUTH -> BlockFace.EAST;
+            default -> BlockFace.NORTH;
+        };
+        Vector v = middle.clone();
+        if (width % 2 == 0) v.subtract(ccw.getDirection().multiply(0.5));
+        if (height % 2 == 0) v.subtract(new Vector(0, 0.5, 0));
+        return v;
     }
 
     private static boolean hasPlayer(Entity e) {
