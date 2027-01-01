@@ -16,7 +16,8 @@ up again with everything inside. It's a port of the [Camps](https://gitlab.com/A
 - **Sneak-punch the camp node** (or dig it) to pack the camp up. Everything in it, chests and all, goes into the camp
   item, and the land comes back as it was.
 - **Sneak-punch a camp block** to change it: the floor swaps between base (concrete) and glass; Cube walls go base,
-  glass, an opening and back. Sneak-punch toward an opening to close it.
+  glass, an opening and back. Sneak-punch toward an opening to close it; a sneak-punch on a wall block within a
+  quarter of a block of an opening's edge closes the opening too, and the block stays as it is.
 - **Right-click a camp block with a dye** to give it its own color; a water bucket washes it off.
 
 Only the owner, members, and (if it's open) anyone can build in a camp. The camp's own blocks can't be broken, and
