@@ -65,7 +65,7 @@ public final class Visuals implements Runnable {
         }
         if (!plugin.airShield()) return;
         for (Camp c : plugin.store().placed()) {
-            if (!c.showShield || c.cube) continue;
+            if (!c.showShield) continue;
             World w = Bukkit.getWorld(c.world);
             if (w == null || !w.isChunkLoaded(c.x >> 4, c.z >> 4)) continue;
             shield(w, c);

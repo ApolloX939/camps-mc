@@ -36,7 +36,7 @@ public final class AdminMenu extends Menu {
             int w = c.box().sizeX();
             String where = c.isPlaced() ? c.world + " " + c.x + ", " + c.y + ", " + c.z : "Packed";
             inv.setItem(i, button(c.isPlaced() ? Material.LODESTONE : Material.CHEST, c.id + ": " + c.name,
-                    "Owner: " + c.ownerName, where, w + "x" + w + (c.cube ? ", Cube" : ""), "Click for more"));
+                    "Owner: " + c.ownerName, where, w + "x" + w, "Click for more"));
         }
         if (page > 0) inv.setItem(45, button(Material.ARROW, "Previous page"));
         if ((page + 1) * PER_PAGE < all.size()) inv.setItem(53, button(Material.ARROW, "Next page"));

@@ -57,7 +57,7 @@ public record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         return y == minY && contains(x, y, z);
     }
 
-    /** The four sides and the ceiling, above the floor: where the air shield and a Cube camp's walls are. */
+    /** The four sides and the ceiling, above the floor: where the air shield is. */
     public boolean isWall(int x, int y, int z) {
         if (!contains(x, y, z) || y == minY) return false;
         return x == minX || x == maxX || z == minZ || z == maxZ || y == maxY;

@@ -35,7 +35,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 
 /**
  * Camps' own protection: in a placed camp only its owner, its members and admins can build (anyone while it's
- * open). The camp's own blocks (node, floor, Cube walls) can't be dug; digging the node packs the camp up. Also the
+ * open). The camp's own blocks (node and floor) can't be dug; digging the node packs the camp up. Also the
  * air shield (liquids don't flow into the walls and ceiling or across them), and no explosions, fire spread, pistons
  * or mobs taking blocks in camps.
  */
@@ -105,14 +105,6 @@ public final class Protect implements Listener {
         if (!canBuild(e.getPlayer(), c)) {
             e.setCancelled(true);
             deny(e.getPlayer(), c);
-            return;
-        }
-        // built into an opening: it's the player's block now
-        String k = c.keyAt(b.getX(), b.getY(), b.getZ());
-        if (c.shell.remove(k)) {
-            c.walls.remove(k);
-            c.ownColors.remove(k);
-            store.save(c);
         }
     }
 

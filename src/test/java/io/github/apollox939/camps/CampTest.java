@@ -19,17 +19,12 @@ class CampTest {
         c.members.put(FRIEND, "Bob");
         c.color = DyeColor.LIME;
         c.size = 2;
-        c.cube = true;
         c.open = true;
         c.showShield = true;
         c.place("Survival", 10, 64, -5, new Camp.Spot("Survival", 1.5, 70, 2.5, 90f, 10f));
         c.floorGlass.add(Camp.key(1, 0, 2));
-        c.walls.put(Camp.key(-10, 3, 0), Camp.Wall.OPENING);
-        c.walls.put(Camp.key(-10, 4, 0), Camp.Wall.GLASS);
         c.ownColors.put(Camp.key(1, 0, 2), DyeColor.RED);
         c.kept.add(3);
-        c.shell.add(Camp.key(-10, 3, 0));
-        c.cubeArt.put(Camp.key(0, 19, 0), new Camp.Art(Camp.Wall.GLASS, DyeColor.BLUE));
         c.under.put(Camp.key(3, -1, 3), "minecraft:grass_block[snowy=false]");
         c.look = "minecraft:diamond";
         return c;
@@ -53,7 +48,7 @@ class CampTest {
         assertEquals("Bob", c.members.get(FRIEND));
         assertEquals(DyeColor.LIME, c.color);
         assertEquals(2, c.size);
-        assertTrue(c.cube && c.open && c.showShield);
+        assertTrue(c.open && c.showShield);
         assertTrue(c.isPlaced());
         assertEquals("Survival", c.world);
         assertEquals(10, c.x);
@@ -61,13 +56,34 @@ class CampTest {
         assertEquals(-5, c.z);
         assertEquals(90f, c.back.yaw());
         assertTrue(c.floorGlass.contains(Camp.key(1, 0, 2)));
-        assertEquals(Camp.Wall.OPENING, c.walls.get(Camp.key(-10, 3, 0)));
         assertEquals(DyeColor.RED, c.ownColors.get(Camp.key(1, 0, 2)));
         assertTrue(c.kept.contains(3));
-        assertTrue(c.shell.contains(Camp.key(-10, 3, 0)));
-        assertEquals(new Camp.Art(Camp.Wall.GLASS, DyeColor.BLUE), c.cubeArt.get(Camp.key(0, 19, 0)));
         assertEquals("minecraft:grass_block[snowy=false]", c.under.get(Camp.key(3, -1, 3)));
         assertEquals("minecraft:diamond", c.look);
+    }
+
+    /** A camp saved while there was a Cube Upgrade: its walls stay in the world, as anyone's blocks. */
+    @Test
+    void anOldCubeCampLosesTheUpgradeAndItsHoldOnTheWalls() {
+        YamlConfiguration old = new YamlConfiguration();
+        Camp was = Camp.create(1, OWNER, "Alice");
+        was.size = 1;
+        was.floorGlass.add(Camp.key(1, 0, 2));
+        was.ownColors.put(Camp.key(1, 0, 2), DyeColor.RED);
+        was.save(old);
+        old.set("cube", true);
+        old.set("shell", java.util.List.of("-7,3,0", "-7,4,0"));
+        old.set("walls.-7,3,0", "OPENING");
+        old.set("walls.-7,4,0", "GLASS");
+        old.set("own-colors.-7,4,0", "BLUE");
+        old.set("cube-art.0,9,0", "GLASS BLUE");
+        Camp c = Camp.load(1, YamlConfiguration.loadConfiguration(new java.io.StringReader(old.saveToString())));
+        assertEquals(1, c.size);
+        assertTrue(c.floorGlass.contains(Camp.key(1, 0, 2)));
+        assertEquals(java.util.Map.of(Camp.key(1, 0, 2), DyeColor.RED), c.ownColors);   // only the floor's
+        YamlConfiguration now = new YamlConfiguration();
+        c.save(now);
+        for (String gone : new String[] {"cube", "shell", "walls", "cube-art"}) assertFalse(now.contains(gone), gone);
     }
 
     @Test

@@ -18,12 +18,6 @@ public final class Camp {
     public static final int MAX_MEMBERS = 12;
     public static final int MAX_SIZE = 4;
 
-    /** What a wall or ceiling block of a Cube camp is, when it isn't plain base. Floors only know glass. */
-    public enum Wall { GLASS, OPENING }
-
-    /** A wall block remembered while the Cube Upgrade is out: what it was, and its own color (or null). */
-    public record Art(Wall wall, DyeColor color) {}
-
     /** Where a player stood, to send them back there when the camp is packed up. */
     public record Spot(String world, double x, double y, double z, float yaw, float pitch) {}
 
@@ -36,7 +30,6 @@ public final class Camp {
     public final Map<UUID, String> members = new LinkedHashMap<>();
     /** How many Size Upgrades are in it, 0 to 4. */
     public int size;
-    public boolean cube;
     public boolean showShield;
     /** The item model a packed camp shows (an item's id, like "minecraft:diamond"), or null for a lodestone. */
     public String look;
@@ -47,13 +40,8 @@ public final class Camp {
     public Spot back;
 
     public final Set<String> floorGlass = new HashSet<>();
-    /** The wall and ceiling blocks the Cube Upgrade put there (players' own blocks there are left alone). */
-    public final Set<String> shell = new HashSet<>();
-    /** Wall and ceiling blocks that are glass or an opening (the rest is base), for the size it has now. */
-    public final Map<String, Wall> walls = new HashMap<>();
+    /** Floor blocks with a color of their own. */
     public final Map<String, DyeColor> ownColors = new HashMap<>();
-    /** What the walls had while the Cube Upgrade is out, so it comes back with it. */
-    public final Map<String, Art> cubeArt = new HashMap<>();
     /** Sizes whose ring was cut off by taking a Size Upgrade out: what was in it is kept, to come back. */
     public final Set<Integer> kept = new TreeSet<>();
     /** Grass and the like right under the floor (they turn to dirt there), to put back when the camp leaves. */
@@ -93,18 +81,11 @@ public final class Camp {
         name = from.name;
         color = from.color;
         size = from.size;
-        cube = from.cube;
         look = from.look;
         floorGlass.clear();
         floorGlass.addAll(from.floorGlass);
-        shell.clear();
-        shell.addAll(from.shell);
-        walls.clear();
-        walls.putAll(from.walls);
         ownColors.clear();
         ownColors.putAll(from.ownColors);
-        cubeArt.clear();
-        cubeArt.putAll(from.cubeArt);
         kept.clear();
     }
 
@@ -144,7 +125,6 @@ public final class Camp {
         ConfigurationSection m = s.createSection("members");
         members.forEach((uuid, n) -> m.set(uuid.toString(), n));
         s.set("size", size);
-        s.set("cube", cube);
         s.set("show-shield", showShield);
         s.set("look", look);
         if (isPlaced()) {
@@ -162,15 +142,8 @@ public final class Camp {
             }
         }
         s.set("floor-glass", new java.util.ArrayList<>(new TreeSet<>(floorGlass)));
-        s.set("shell", new java.util.ArrayList<>(new TreeSet<>(shell)));
-        ConfigurationSection w = s.createSection("walls");
-        walls.forEach((k, v) -> w.set(k, v.name()));
         ConfigurationSection o = s.createSection("own-colors");
         ownColors.forEach((k, v) -> o.set(k, v.name()));
-        ConfigurationSection a = s.createSection("cube-art");
-        // "GLASS", "OPENING BLUE", "BASE RED" (base is only remembered for its own color)
-        cubeArt.forEach((k, v) -> a.set(k, (v.wall() == null ? "BASE" : v.wall().name())
-                + (v.color() == null ? "" : " " + v.color().name())));
         s.set("kept", new java.util.ArrayList<>(kept));
         ConfigurationSection u = s.createSection("under");
         under.forEach(u::set);
@@ -188,7 +161,6 @@ public final class Camp {
             for (String k : m.getKeys(false)) c.members.put(UUID.fromString(k), m.getString(k));
         }
         c.size = s.getInt("size");
-        c.cube = s.getBoolean("cube");
         c.showShield = s.getBoolean("show-shield");
         c.look = s.getString("look");
         if (s.isString("placed.world")) {
@@ -202,21 +174,12 @@ public final class Camp {
                     back);
         }
         c.floorGlass.addAll(s.getStringList("floor-glass"));
-        c.shell.addAll(s.getStringList("shell"));
-        ConfigurationSection w = s.getConfigurationSection("walls");
-        if (w != null) {
-            for (String k : w.getKeys(false)) c.walls.put(k, Wall.valueOf(w.getString(k)));
-        }
         ConfigurationSection o = s.getConfigurationSection("own-colors");
         if (o != null) {
-            for (String k : o.getKeys(false)) c.ownColors.put(k, DyeColor.valueOf(o.getString(k)));
-        }
-        ConfigurationSection a = s.getConfigurationSection("cube-art");
-        if (a != null) {
-            for (String k : a.getKeys(false)) {
-                String[] v = a.getString(k).split(" ");
-                Wall wall = v[0].equals("BASE") ? null : Wall.valueOf(v[0]);
-                c.cubeArt.put(k, new Art(wall, v.length > 1 ? DyeColor.valueOf(v[1]) : null));
+            for (String k : o.getKeys(false)) {
+                // camps saved while there was a Cube Upgrade also have their walls' colors: those blocks are
+                // ordinary blocks now
+                if (unkey(k)[1] == 0) c.ownColors.put(k, DyeColor.valueOf(o.getString(k)));
             }
         }
         c.kept.addAll(s.getIntegerList("kept"));

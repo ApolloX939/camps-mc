@@ -16,11 +16,10 @@ import org.bukkit.inventory.meta.SkullMeta;
 
 /**
  * A camp's management window (right-click its camp node): name, open to anyone, members, color, showing the air
- * shield, and its upgrade slots (4 Size Upgrades, 1 Cube Upgrade).
+ * shield, and its 4 Size Upgrade slots.
  */
 public final class ManageMenu extends Menu {
     static final int[] SIZE_SLOTS = {19, 20, 21, 22};
-    static final int CUBE_SLOT = 25;
     static final int LOOK_SLOT = 6;
 
     private final CampsPlugin plugin;
@@ -41,13 +40,13 @@ public final class ManageMenu extends Menu {
         inv.setItem(2, button(Material.PLAYER_HEAD, "Members (" + c.members.size() + "/" + Camp.MAX_MEMBERS + ")",
                 "Who can build in it", "Click to add or remove"));
         inv.setItem(3, button(Material.valueOf(c.color.name() + "_DYE"), "Color: " + pretty(c.color),
-                "Its floor, Cube walls and visible air shield", "Click to pick"));
+                "Its floor and visible air shield", "Click to pick"));
         inv.setItem(4, button(c.showShield ? Material.LIGHT_BLUE_STAINED_GLASS : Material.GLASS,
                 c.showShield ? "Air shield: shown" : "Air shield: hidden",
                 "Faint particles in the camp's color on its walls and ceiling", "Click to change"));
         inv.setItem(LOOK_SLOT, lookButton());
         inv.setItem(8, button(Material.BOOK, "Camp " + c.id, "Owner: " + c.ownerName, "Size: " + w + "x" + w,
-                c.cube ? "Cube camp" : "Air shield walls", "Punch the camp node to see its area",
+                "Punch the camp node to see its area",
                 "Sneak-punch the camp node to pack it up"));
         inv.setItem(18, button(Material.GRAY_STAINED_GLASS_PANE, "Size Upgrades", "Each grows the camp by 3 on each",
                 "side; taking one out shrinks it", "(what was cut off comes back)"));
@@ -55,9 +54,6 @@ public final class ManageMenu extends Menu {
             inv.setItem(SIZE_SLOTS[i], i < c.size ? plugin.items().make(CampItems.Kind.SIZE, 1)
                     : button(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "Empty", "Put a Camp Size Upgrade here"));
         }
-        inv.setItem(24, button(Material.GRAY_STAINED_GLASS_PANE, "Cube Upgrade", "Walls and a ceiling of camp base"));
-        inv.setItem(CUBE_SLOT, c.cube ? plugin.items().make(CampItems.Kind.CUBE, 1)
-                : button(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "Empty", "Put a Camp Cube Upgrade here"));
     }
 
     /** The packed camp's look: the item it looks like, or a lodestone. */
@@ -89,8 +85,7 @@ public final class ManageMenu extends Menu {
         if (slot < 0) {                       // shift-click an upgrade up from the inventory
             if (!e.isShiftClick()) return;
             ItemStack item = e.getCurrentItem();
-            if (items.is(item, CampItems.Kind.SIZE)) addUpgrade(item, false);
-            else if (items.is(item, CampItems.Kind.CUBE)) addUpgrade(item, true);
+            if (items.is(item, CampItems.Kind.SIZE)) addUpgrade(item);
             return;
         }
         switch (slot) {
@@ -125,47 +120,35 @@ public final class ManageMenu extends Menu {
     private void upgradeSlot(InventoryClickEvent e, int slot) {
         CampItems items = plugin.items();
         ItemStack cursor = viewer.getItemOnCursor();
-        boolean cube = slot == CUBE_SLOT;
         int index = -1;
         for (int i = 0; i < SIZE_SLOTS.length; i++) if (SIZE_SLOTS[i] == slot) index = i;
-        if (!cube && index < 0) return;
-        boolean filled = cube ? c.cube : index < c.size;
-        if (filled) {                          // take it out
-            if (!cursor.getType().isAir() && !(items.is(cursor, cube ? CampItems.Kind.CUBE : CampItems.Kind.SIZE)
+        if (index < 0) return;
+        if (index < c.size) {                          // take it out
+            if (!cursor.getType().isAir() && !(items.is(cursor, CampItems.Kind.SIZE)
                     && cursor.getAmount() < cursor.getMaxStackSize())) return;
-            if (cube) {
-                plugin.camps().setCube(c, false);
-            } else {
-                String why = plugin.camps().resize(c, c.size - 1, viewer);
-                if (why != null) {
-                    viewer.sendMessage(Component.text(why, NamedTextColor.RED));
-                    return;
-                }
+            String why = plugin.camps().resize(c, c.size - 1, viewer);
+            if (why != null) {
+                viewer.sendMessage(Component.text(why, NamedTextColor.RED));
+                return;
             }
-            ItemStack out = items.make(cube ? CampItems.Kind.CUBE : CampItems.Kind.SIZE, 1);
+            ItemStack out = items.make(CampItems.Kind.SIZE, 1);
             if (cursor.getType().isAir()) viewer.setItemOnCursor(out);
             else cursor.add();
             refresh();
-        } else if (items.is(cursor, cube ? CampItems.Kind.CUBE : CampItems.Kind.SIZE)) {
-            addUpgrade(cursor, cube);
+        } else if (items.is(cursor, CampItems.Kind.SIZE)) {
+            addUpgrade(cursor);
         }
     }
 
-    /** One of the upgrade in `from` goes in (taken from that stack) if the camp has room for it. */
-    private void addUpgrade(ItemStack from, boolean cube) {
-        if (cube) {
-            if (c.cube) return;
-            from.subtract();
-            plugin.camps().setCube(c, true);
-        } else {
-            if (c.size >= Camp.MAX_SIZE) return;
-            String why = plugin.camps().resize(c, c.size + 1, viewer);
-            if (why != null) {
-                viewer.sendMessage(Component.text("The camp can't grow: " + why, NamedTextColor.RED));
-                return;
-            }
-            from.subtract();
+    /** One of the Size Upgrades in `from` goes in (taken from that stack) if the camp has room for it. */
+    private void addUpgrade(ItemStack from) {
+        if (c.size >= Camp.MAX_SIZE) return;
+        String why = plugin.camps().resize(c, c.size + 1, viewer);
+        if (why != null) {
+            viewer.sendMessage(Component.text("The camp can't grow: " + why, NamedTextColor.RED));
+            return;
         }
+        from.subtract();
         refresh();
     }
 

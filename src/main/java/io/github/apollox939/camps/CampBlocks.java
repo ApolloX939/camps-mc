@@ -5,17 +5,16 @@ import org.bukkit.Material;
 
 /**
  * The blocks a camp is made of: base is concrete and glass is stained glass, in the camp's color or a block's own.
- * An opening (Cube camp walls only) is air the camp remembers. The camp node is a lodestone.
+ * The camp node is a lodestone.
  */
 public final class CampBlocks {
     public static final Material NODE = Material.LODESTONE;
 
     private CampBlocks() {}
 
-    /** The block for base (wall null), glass or an opening, in a color. */
-    public static Material material(Camp.Wall wall, DyeColor color) {
-        if (wall == Camp.Wall.OPENING) return Material.AIR;
-        return Material.valueOf(color.name() + (wall == Camp.Wall.GLASS ? "_STAINED_GLASS" : "_CONCRETE"));
+    /** The block for base or glass in a color. */
+    public static Material material(boolean glass, DyeColor color) {
+        return Material.valueOf(color.name() + (glass ? "_STAINED_GLASS" : "_CONCRETE"));
     }
 
     /** Base or glass of any color. */
@@ -37,15 +36,9 @@ public final class CampBlocks {
         }
     }
 
-    /** Glass for stained glass, null for base (call only for shell blocks). */
-    public static Camp.Wall wall(Material m) {
-        return m.name().endsWith("_STAINED_GLASS") ? Camp.Wall.GLASS : null;
-    }
-
-    /** A wall block sneak-punched: base, glass, an opening, base again. */
-    public static Camp.Wall nextWall(Camp.Wall wall) {
-        if (wall == null) return Camp.Wall.GLASS;
-        return wall == Camp.Wall.GLASS ? Camp.Wall.OPENING : null;
+    /** Whether a camp block is glass (else it's base). */
+    public static boolean isGlass(Material m) {
+        return m.name().endsWith("_STAINED_GLASS");
     }
 
     /** The color of a dye item, or null. */

@@ -12,9 +12,8 @@ import org.junit.jupiter.api.Test;
 class CampBlocksTest {
     @Test
     void baseIsConcreteAndGlassIsStainedGlass() {
-        assertEquals(Material.LIME_CONCRETE, CampBlocks.material(null, DyeColor.LIME));
-        assertEquals(Material.LIGHT_BLUE_STAINED_GLASS, CampBlocks.material(Camp.Wall.GLASS, DyeColor.LIGHT_BLUE));
-        assertEquals(Material.AIR, CampBlocks.material(Camp.Wall.OPENING, DyeColor.RED));
+        assertEquals(Material.LIME_CONCRETE, CampBlocks.material(false, DyeColor.LIME));
+        assertEquals(Material.LIGHT_BLUE_STAINED_GLASS, CampBlocks.material(true, DyeColor.LIGHT_BLUE));
     }
 
     @Test
@@ -27,15 +26,8 @@ class CampBlocksTest {
         assertEquals(DyeColor.LIGHT_GRAY, CampBlocks.color(Material.LIGHT_GRAY_STAINED_GLASS));
         assertEquals(DyeColor.MAGENTA, CampBlocks.color(Material.MAGENTA_CONCRETE));
         assertNull(CampBlocks.color(Material.STONE));
-        assertNull(CampBlocks.wall(Material.RED_CONCRETE));
-        assertEquals(Camp.Wall.GLASS, CampBlocks.wall(Material.RED_STAINED_GLASS));
-    }
-
-    @Test
-    void sneakPunchCycles() {
-        assertEquals(Camp.Wall.GLASS, CampBlocks.nextWall(null));
-        assertEquals(Camp.Wall.OPENING, CampBlocks.nextWall(Camp.Wall.GLASS));
-        assertNull(CampBlocks.nextWall(Camp.Wall.OPENING));
+        assertFalse(CampBlocks.isGlass(Material.RED_CONCRETE));
+        assertTrue(CampBlocks.isGlass(Material.RED_STAINED_GLASS));
     }
 
     @Test

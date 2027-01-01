@@ -27,20 +27,16 @@ class CampCodesTest {
     void copyLayoutTakesTheLookButNotTheOwner() {
         Camp from = Camp.create(1, UUID.randomUUID(), "Alice");
         from.size = 2;
-        from.cube = true;
         from.color = DyeColor.RED;
         from.floorGlass.add("1,0,1");
-        from.walls.put("0,3,-10", Camp.Wall.OPENING);
         from.kept.add(3);
         from.members.put(UUID.randomUUID(), "Carol");
         from.look = "minecraft:oak_sapling";
         Camp to = Camp.create(2, UUID.randomUUID(), "Bob");
         to.copyLayout(from);
         assertEquals(2, to.size);
-        assertTrue(to.cube);
         assertEquals(DyeColor.RED, to.color);
         assertTrue(to.floorGlass.contains("1,0,1"));
-        assertEquals(Camp.Wall.OPENING, to.walls.get("0,3,-10"));
         assertTrue(to.kept.isEmpty());
         assertTrue(to.members.isEmpty());
         assertEquals("Bob", to.ownerName);

@@ -71,7 +71,7 @@ public final class CampItems {
             List<Component> lore = new ArrayList<>();
             int w = Box.camp(0, 0, 0, c.size).sizeX();
             lore.add(gray("Camp " + c.id + " of " + c.ownerName));
-            lore.add(gray(w + "x" + w + (c.cube ? ", Cube" : "")));
+            lore.add(gray(w + "x" + w));
             lore.add(gray("Place it to set it up again"));
             meta.lore(lore);
             meta.getPersistentDataContainer().set(idKey, PersistentDataType.INTEGER, c.id);
@@ -133,8 +133,6 @@ public final class CampItems {
         keys.add(shaped(Kind.CAMP, 1, new String[] {"FEF", "FCF", "FAF"}, 'F', frame, 'E', emitter, 'C', core, 'A',
                 anchor));
         keys.add(shaped(Kind.SIZE, 1, new String[] {" F ", "FCF", " F "}, 'F', frame, 'C', core));
-        keys.add(shaped(Kind.CUBE, 1, new String[] {"FOF", "OSO", "FOF"}, 'F', frame, 'O', Material.OBSIDIAN, 'S',
-                Material.GLASS));
         return keys;
     }
 

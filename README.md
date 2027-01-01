@@ -15,10 +15,11 @@ up again with everything inside. It's a port of the [Camps](https://gitlab.com/A
 - **Punch the camp node** to see the camp's area for a minute (punch it again to hide it).
 - **Sneak-punch the camp node** (or dig it) to pack the camp up. Everything in it, chests and all, goes into the camp
   item, and the land comes back as it was.
-- **Sneak-punch a camp block** to change it: the floor swaps between base (concrete) and glass; Cube walls go base,
-  glass, an opening and back. Sneak-punch toward an opening to close it; a sneak-punch on a wall block within a
-  quarter of a block of an opening's edge closes the opening too, and the block stays as it is.
-- **Right-click a camp block with a dye** to give it its own color; a water bucket washes it off.
+- **Sneak-punch a floor block** to swap it between base (concrete) and stained glass.
+- **Right-click a floor block with a dye** to give it its own color; a water bucket washes it off.
+
+There used to be a Camp Cube Upgrade (walls and a ceiling of camp base). Camps that had it keep those blocks, which are
+ordinary blocks now; an unused upgrade does nothing.
 
 Only the owner, members, and (if it's open) anyone can build in a camp. The camp's own blocks can't be broken, and
 liquids can't flow in through its walls and ceiling (the air shield).
@@ -33,7 +34,6 @@ liquids can't flow in through its walls and ceiling (the air shield).
 | Dimensional Anchor | Crying obsidian | Obsidian, ender eyes and a frame |
 | Camp | Lodestone | Frames around an emitter, a core and an anchor |
 | Camp Size Upgrade | Amethyst shard | Four frames around a core: the camp grows by 3 on each side (up to 4 upgrades, 33x33) |
-| Camp Cube Upgrade | Shulker shell | Frames, obsidian and glass: walls and a ceiling of camp base |
 | Camp Data Tool | Recovery compass | No recipe (admins give it) |
 
 The Camp Data Tool copies a packed camp as a short code, lists a camp's blocks, and (with `camps.paste`) pastes a
@@ -47,7 +47,7 @@ code into an empty camp. Codes are kept on the server; `/camps export` makes a f
 | `/camp_recover <id> <player>` | Admins | The same for someone else |
 | `/camp_give <id> [player]` | Admins | A camp's item |
 | `/camps_admin` | Admins | Every camp: go there, repair its node, manage it, pack it up, get its item |
-| `/camps give <item> [player] [amount]` | Admins | Camp items: `frame`, `core`, `emitter`, `anchor`, `camp`, `size`, `cube`, `tool` |
+| `/camps give <item> [player] [amount]` | Admins | Camp items: `frame`, `core`, `emitter`, `anchor`, `camp`, `size`, `tool` |
 | `/camps export <code>` | Admins | Writes `plugins/Camps/exports/<code>.camp` |
 | `/camps import <file>` | Admins | Reads a file from `plugins/Camps/exports/` as a new code |
 | `/camps reload` | Admins | Reloads `config.yml` |

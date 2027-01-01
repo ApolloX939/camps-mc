@@ -16,7 +16,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Placing, packing and resizing camps, their Cube walls and their colors.
+ * Placing, packing and resizing camps, and their floor and its colors.
  *
  * <p>A placed camp keeps the land it replaced in its folder, in shells: "land-0" is the box of a camp without Size
  * Upgrades, "land-&lt;n&gt;-&lt;i&gt;" the parts of the ring the n-th Size Upgrade added. Packing it puts them back
@@ -107,7 +107,6 @@ public final class CampService {
                 Region.delete(folder, "base");
             } else {
                 floor(c, w, box);
-                if (c.cube) buildWalls(c, w);
             }
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Couldn't unpack camp " + c.id, e);
@@ -200,7 +199,6 @@ public final class CampService {
             plugin.getLogger().log(Level.SEVERE, "Couldn't save the land around camp " + c.id, e);
             return "the land around it couldn't be saved";
         }
-        if (c.cube) stripWalls(c, w);
         Box box = Box.camp(c.x, c.y, c.z, n);
         boolean wasKept = c.kept.remove(n);
         for (int i = 0; i < parts.size(); i++) {
@@ -219,7 +217,6 @@ public final class CampService {
         }
         c.size = n;
         for (Box part : parts) rememberUnder(c, w, part);
-        if (c.cube) buildWalls(c, w);
         store.save(c);
         return null;
     }
@@ -227,14 +224,12 @@ public final class CampService {
     private String shrink(Camp c, World w) {
         int n = c.size;
         File folder = store.folder(c);
-        if (c.cube) stripWalls(c, w);
         List<Box> parts = shell(c.x, c.y, c.z, n);
         Box inner = Box.camp(c.x, c.y, c.z, n - 1);
         try {
             for (int i = 0; i < parts.size(); i++) Region.save(w, parts.get(i), folder, kept(n, i));
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Couldn't keep the ring of camp " + c.id, e);
-            if (c.cube) buildWalls(c, w);
             return "the cut-off ring couldn't be kept";
         }
         Location safe = new Location(w, c.x + 0.5, c.y + 1, c.z + 2.5);
@@ -255,23 +250,8 @@ public final class CampService {
         for (Box part : parts) restoreUnder(c, w, part);
         c.kept.add(n);
         c.size = n - 1;
-        if (c.cube) buildWalls(c, w);
         store.save(c);
         return null;
-    }
-
-    /** Puts the Cube Upgrade in (walls and ceiling) or takes it out. */
-    public void setCube(Camp c, boolean on) {
-        World w = Bukkit.getWorld(c.world);
-        if (w == null || c.cube == on) return;
-        if (on) {
-            c.cube = true;
-            buildWalls(c, w);
-        } else {
-            stripWalls(c, w);
-            c.cube = false;
-        }
-        store.save(c);
     }
 
     /** The camp floor in a box's bottom layer, and the camp node if it's in it. */
@@ -280,7 +260,7 @@ public final class CampService {
         for (int x = b.minX(); x <= b.maxX(); x++) {
             for (int z = b.minZ(); z <= b.maxZ(); z++) {
                 String k = c.keyAt(x, y, z);
-                Material m = CampBlocks.material(c.floorGlass.contains(k) ? Camp.Wall.GLASS : null, colorAt(c, k));
+                Material m = CampBlocks.material(c.floorGlass.contains(k), colorAt(c, k));
                 w.getBlockAt(x, y, z).setType(m, false);
             }
         }
@@ -290,48 +270,6 @@ public final class CampService {
     private DyeColor colorAt(Camp c, String key) {
         DyeColor own = plugin.individualColors() ? c.ownColors.get(key) : null;
         return own != null ? own : c.color;
-    }
-
-    /**
-     * A Cube camp's walls and ceiling: camp base in every empty spot (blocks players put there stay). What the walls
-     * had when the Cube Upgrade was taken out comes back where it's wall again.
-     */
-    void buildWalls(Camp c, World w) {
-        Box box = c.box();
-        for (Map.Entry<String, Camp.Art> e : c.cubeArt.entrySet()) {
-            int[] d = Camp.unkey(e.getKey());
-            if (!box.isWall(c.x + d[0], c.y + d[1], c.z + d[2])) continue;
-            if (e.getValue().wall() != null) c.walls.put(e.getKey(), e.getValue().wall());
-            if (e.getValue().color() != null) c.ownColors.put(e.getKey(), e.getValue().color());
-        }
-        c.cubeArt.clear();
-        forWalls(box, (x, y, z) -> {
-            Block b = w.getBlockAt(x, y, z);
-            if (!(b.getType().isAir() || b.isLiquid() || b.isReplaceable())) return;
-            String k = c.keyAt(x, y, z);
-            c.shell.add(k);
-            b.setType(CampBlocks.material(c.walls.get(k), colorAt(c, k)), false);
-        });
-    }
-
-    /** Takes a Cube camp's walls and ceiling away, remembering their glass, openings and own colors. */
-    void stripWalls(Camp c, World w) {
-        Box box = c.box();
-        forWalls(box, (x, y, z) -> {
-            String k = c.keyAt(x, y, z);
-            if (!c.shell.contains(k)) return;
-            Block b = w.getBlockAt(x, y, z);
-            Camp.Wall wall = c.walls.get(k);
-            boolean ours = wall == Camp.Wall.OPENING ? b.getType().isAir() : CampBlocks.isShell(b.getType());
-            if (ours) {
-                DyeColor own = c.ownColors.get(k);
-                if (wall != null || own != null) c.cubeArt.put(k, new Camp.Art(wall, own));
-                b.setType(Material.AIR, false);
-            }
-            c.shell.remove(k);
-            c.walls.remove(k);
-            c.ownColors.remove(k);
-        });
     }
 
     /** Blocks that turn to dirt under a block and are worth putting back. */
@@ -372,27 +310,11 @@ public final class CampService {
         }
     }
 
-    interface Cell {
-        void at(int x, int y, int z);
-    }
-
-    static void forWalls(Box box, Cell cell) {
-        for (int y = box.minY() + 1; y <= box.maxY(); y++) {
-            for (int x = box.minX(); x <= box.maxX(); x++) {
-                for (int z = box.minZ(); z <= box.maxZ(); z++) {
-                    if (box.isWall(x, y, z)) cell.at(x, y, z);
-                }
-            }
-        }
-    }
-
-    /** The camp's own blocks: its node, its floor, and the walls the Cube Upgrade made. */
+    /** The camp's own blocks: its node and its floor. */
     public boolean isCampBlock(Camp c, Block b) {
         int x = b.getX(), y = b.getY(), z = b.getZ();
         if (x == c.x && y == c.y && z == c.z) return true;
-        Box box = c.box();
-        if (box.isFloor(x, y, z)) return CampBlocks.isShell(b.getType());
-        return box.isWall(x, y, z) && c.shell.contains(c.keyAt(x, y, z)) && CampBlocks.isShell(b.getType());
+        return c.box().isFloor(x, y, z) && CampBlocks.isShell(b.getType());
     }
 
     /** Recolors the camp: every camp block (all) or only those without a color of their own. */
@@ -404,7 +326,7 @@ public final class CampService {
         store.save(c);
     }
 
-    /** Puts every floor and wall block back in its color. */
+    /** Puts every floor block back in its color. */
     void repaint(Camp c, World w) {
         Box box = c.box();
         for (int x = box.minX(); x <= box.maxX(); x++) {
@@ -413,30 +335,19 @@ public final class CampService {
                 if (CampBlocks.isShell(b.getType())) paint(c, b);
             }
         }
-        forWalls(box, (x, y, z) -> {
-            Block b = w.getBlockAt(x, y, z);
-            if (c.shell.contains(c.keyAt(x, y, z)) && CampBlocks.isShell(b.getType())) paint(c, b);
-        });
     }
 
     /** A camp block in its color (its own, or the camp's), keeping it base or glass. */
     public void paint(Camp c, Block b) {
         String k = c.keyAt(b.getX(), b.getY(), b.getZ());
-        b.setType(CampBlocks.material(CampBlocks.wall(b.getType()), colorAt(c, k)), false);
+        b.setType(CampBlocks.material(CampBlocks.isGlass(b.getType()), colorAt(c, k)), false);
     }
 
-    /** Sneak-punch: floor base and glass swap; walls go base, glass, opening, base. */
+    /** Sneak-punch: a floor block swaps between base and glass. */
     public void cycle(Camp c, Block b) {
         String k = c.keyAt(b.getX(), b.getY(), b.getZ());
-        if (c.box().isFloor(b.getX(), b.getY(), b.getZ())) {
-            if (!c.floorGlass.remove(k)) c.floorGlass.add(k);
-            b.setType(CampBlocks.material(c.floorGlass.contains(k) ? Camp.Wall.GLASS : null, colorAt(c, k)), false);
-        } else {
-            Camp.Wall next = CampBlocks.nextWall(c.walls.get(k));
-            if (next == null) c.walls.remove(k);
-            else c.walls.put(k, next);
-            b.setType(CampBlocks.material(next, colorAt(c, k)), false);
-        }
+        if (!c.floorGlass.remove(k)) c.floorGlass.add(k);
+        b.setType(CampBlocks.material(c.floorGlass.contains(k), colorAt(c, k)), false);
         store.save(c);
     }
 
