@@ -7,6 +7,7 @@ import org.bukkit.DyeColor;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -18,6 +19,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BlockIterator;
+import org.bukkit.util.RayTraceResult;
 
 /**
  * What players do with camps: place a camp item to set it up, use its camp node (right-click: manage it; punch:
@@ -82,8 +84,9 @@ public final class CampListener implements Listener {
         if (e.getAction() == Action.LEFT_CLICK_BLOCK) punched.put(p.getUniqueId(), System.currentTimeMillis());
         Block b = e.getClickedBlock();
         if (b == null) return;
-        // an opening (air) between the player and the block they punched
-        if (e.getAction() == Action.LEFT_CLICK_BLOCK && p.isSneaking() && closeOpening(p)) {
+        // an opening (air) between the player and the block they punched, or just beside the block they punched
+        if (e.getAction() == Action.LEFT_CLICK_BLOCK && p.isSneaking()
+                && (closeOpening(p) || closeOpeningBeside(p, b))) {
             e.setCancelled(true);
             return;
         }
@@ -137,15 +140,39 @@ public final class CampListener implements Listener {
         while (it.hasNext()) {
             Block b = it.next();
             if (!b.getType().isAir()) return false;        // a block before any opening
-            Camp c = plugin.store().at(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
-            if (c == null) continue;
-            String k = c.keyAt(b.getX(), b.getY(), b.getZ());
-            if (c.walls.get(k) == Camp.Wall.OPENING && c.shell.contains(k) && plugin.protect().canBuild(p, c)) {
-                plugin.camps().cycle(c, b);
-                return true;
-            }
+            if (close(p, b)) return true;
         }
         return false;
+    }
+
+    /** How close to an opening's edge (in blocks) a punch on the block beside it still counts as aimed at it. */
+    static final double NEAR_OPENING = 0.25;
+
+    /**
+     * Sneak-punching a block just beside an opening (the crosshair within NEAR_OPENING of the edge they share): the
+     * player most likely meant the opening, so it turns back to base instead. True if one did.
+     */
+    private boolean closeOpeningBeside(Player p, Block punched) {
+        RayTraceResult hit = p.rayTraceBlocks(6);
+        if (hit == null || !punched.equals(hit.getHitBlock()) || hit.getHitBlockFace() == null) return false;
+        for (BlockFace side : Aim.nearSides(hit.getHitPosition(), punched.getX(), punched.getY(), punched.getZ(),
+                hit.getHitBlockFace(), NEAR_OPENING)) {
+            Block b = punched.getRelative(side);
+            if (b.getType().isAir() && close(p, b)) return true;
+        }
+        return false;
+    }
+
+    /** If b is an opening in a camp's walls that p can build in, turns it back to base. True if it did. */
+    private boolean close(Player p, Block b) {
+        Camp c = plugin.store().at(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+        if (c == null) return false;
+        String k = c.keyAt(b.getX(), b.getY(), b.getZ());
+        if (c.walls.get(k) != Camp.Wall.OPENING || !c.shell.contains(k) || !plugin.protect().canBuild(p, c)) {
+            return false;
+        }
+        plugin.camps().cycle(c, b);
+        return true;
     }
 
     @EventHandler
