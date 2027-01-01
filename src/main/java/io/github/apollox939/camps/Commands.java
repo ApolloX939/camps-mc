@@ -3,6 +3,7 @@ package io.github.apollox939.camps;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -12,11 +13,13 @@ import org.bukkit.entity.Player;
 
 /**
  * /camp_recover [id] [player]: get the item of a packed camp of yours back (without an ID: lists them).
+ * /camp_transfer &lt;player&gt; (also /camp-transfer): offer the camp you're in to someone; they accept or decline.
  * /camp_give &lt;id&gt; [player], /camps_admin, /camps give &lt;item&gt; [player] [amount], /camps reload, /camps export
  * &lt;code&gt;, /camps import &lt;file&gt;: admins.
  */
 public final class Commands implements TabExecutor {
     private final CampsPlugin plugin;
+    private final Offers offers = new Offers();
 
     public Commands(CampsPlugin plugin) {
         this.plugin = plugin;
@@ -77,6 +80,13 @@ public final class Commands implements TabExecutor {
                 CampService.give(to, plugin.items().camp(c));
                 ok(s, "Gave " + to.getName() + " camp " + c.id + " (" + c.name + ").");
             }
+            case "camp_transfer" -> {
+                if (!(s instanceof Player p)) return err(s, "Only players can transfer a camp.");
+                if (args.length != 1) return false;
+                if (args[0].equalsIgnoreCase("accept")) return accept(p);
+                if (args[0].equalsIgnoreCase("decline")) return decline(p);
+                return offer(p, args[0]);
+            }
             case "camp_give" -> {
                 if (args.length == 0) return false;
                 Integer id = number(args[0]);
@@ -114,6 +124,66 @@ public final class Commands implements TabExecutor {
                 return false;
             }
         }
+        return true;
+    }
+
+    /** Offers the camp the player is in to another player. */
+    private boolean offer(Player p, String name) {
+        Camp c = plugin.store().at(p.getWorld().getName(), p.getLocation().getBlockX(), p.getLocation().getBlockY(),
+                p.getLocation().getBlockZ());
+        if (c == null) return err(p, "Stand in the camp you want to give away (set it up first if it's packed).");
+        if (!c.isOwner(p.getUniqueId())) return err(p, "Only " + c.ownerName + " can transfer this camp.");
+        Player to = Bukkit.getPlayerExact(name);
+        if (to == null || !p.canSee(to)) return err(p, name + " isn't online.");
+        if (to == p) return err(p, "It's your camp already.");
+        if (!offers.make(to.getUniqueId(), p.getUniqueId(), c.id, System.currentTimeMillis())) {
+            return err(p, to.getName() + " has another camp offer to answer. Try again in a minute.");
+        }
+        ok(p, "Offered " + c.name + " to " + to.getName() + ", with everything in it. They have a minute to accept.");
+        to.sendMessage(Component.text(p.getName() + " wants to give you their camp " + c.name + " at " + c.world + " "
+                + c.x + ", " + c.y + ", " + c.z + ". " + p.getName() + " and its members will still be able to build in"
+                + " it, unless you remove them.", NamedTextColor.AQUA));
+        String land = plugin.camps().landDenies(to, c);
+        if (land != null) {
+            to.sendMessage(Component.text("You can't build where it is (" + land + "), so you'd have to pack it up and"
+                    + " move it.", NamedTextColor.YELLOW));
+        }
+        to.sendMessage(Component.text("[Accept]", NamedTextColor.GREEN)
+                .clickEvent(ClickEvent.runCommand("/camp_transfer accept"))
+                .append(Component.text("  "))
+                .append(Component.text("[Decline]", NamedTextColor.RED)
+                        .clickEvent(ClickEvent.runCommand("/camp_transfer decline")))
+                .append(Component.text("  (or /camp-transfer accept)", NamedTextColor.GRAY)));
+        return true;
+    }
+
+    private boolean accept(Player p) {
+        Offers.Offer o = offers.take(p.getUniqueId(), System.currentTimeMillis());
+        if (o == null) return err(p, "You have no camp offer, or it ran out.");
+        Camp c = plugin.store().get(o.camp());
+        Player from = Bukkit.getPlayer(o.from());
+        if (from == null) return err(p, "They left, so the camp stays theirs.");
+        if (c == null || !c.isPlaced() || !c.isOwner(o.from())) return err(p, "That camp can't be transferred anymore.");
+        String why = c.transferTo(p.getUniqueId(), p.getName());
+        if (why != null) {
+            err(from, p.getName() + " accepted, but the camp can't be transferred: " + why + ".");
+            return err(p, "It can't be transferred: " + why + ".");
+        }
+        plugin.store().save(c);
+        plugin.prompts().forget(from);          // no more managing it from a menu or question still open
+        from.closeInventory();
+        ok(from, p.getName() + " owns " + c.name + " now. You can still build in it.");
+        ok(p, c.name + " is yours. Right-click its camp node to manage it.");
+        plugin.getLogger().info("Camp " + c.id + " transferred from " + from.getName() + " to " + p.getName());
+        return true;
+    }
+
+    private boolean decline(Player p) {
+        Offers.Offer o = offers.take(p.getUniqueId(), System.currentTimeMillis());
+        if (o == null) return err(p, "You have no camp offer, or it ran out.");
+        ok(p, "Declined.");
+        Player from = Bukkit.getPlayer(o.from());
+        if (from != null) err(from, p.getName() + " doesn't want the camp.");
         return true;
     }
 
@@ -167,6 +237,8 @@ public final class Commands implements TabExecutor {
             else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
                 for (CampItems.Kind k : CampItems.Kind.given()) out.add(k.id());
             } else if (args.length == 3) players(out);
+        } else if (cmd.getName().equals("camp_transfer")) {
+            if (args.length == 1) players(out);
         } else if (cmd.getName().equals("camp_recover") || cmd.getName().equals("camp_give")) {
             if (args.length == 1) {
                 for (Camp c : plugin.store().all()) {

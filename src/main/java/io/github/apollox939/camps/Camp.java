@@ -31,6 +31,8 @@ public final class Camp {
     /** How many Size Upgrades are in it, 0 to 4. */
     public int size;
     public boolean showShield;
+    /** It was given to someone with /camp-transfer: from then on only its owner can set it up (see canPlace). */
+    public boolean transferred;
     /** The item model a packed camp shows (an item's id, like "minecraft:diamond"), or null for a lodestone. */
     public String look;
 
@@ -55,7 +57,7 @@ public final class Camp {
         Camp c = new Camp(id);
         c.owner = owner;
         c.ownerName = ownerName;
-        c.name = ownerName + "'s Camp";
+        c.name = defaultName(ownerName);
         return c;
     }
 
@@ -102,6 +104,37 @@ public final class Camp {
         return open || isOwner(player) || members.containsKey(player);
     }
 
+    private static String defaultName(String ownerName) {
+        return ownerName + "'s Camp";
+    }
+
+    /**
+     * Makes it another player's camp: the old owner becomes a member, and the other members stay. Returns null when
+     * done, else why not (then nothing changed).
+     */
+    public String transferTo(UUID to, String toName) {
+        if (isOwner(to)) return "it's theirs already";
+        if (!members.containsKey(to) && members.size() >= MAX_MEMBERS) {
+            return "its member list is full, and its old owner would become a member: remove someone first";
+        }
+        members.remove(to);
+        members.put(owner, ownerName);
+        if (name.equals(defaultName(ownerName))) name = defaultName(toName);
+        owner = to;
+        ownerName = toName;
+        back = null;
+        transferred = true;
+        return null;
+    }
+
+    /**
+     * Whether a player with its item can set it up. Anyone can, until it's transferred: leftover items of it would
+     * let others in once its new owner packs it.
+     */
+    public boolean canPlace(UUID player) {
+        return !transferred || isOwner(player);
+    }
+
     public static String key(int dx, int dy, int dz) {
         return dx + "," + dy + "," + dz;
     }
@@ -126,6 +159,7 @@ public final class Camp {
         members.forEach((uuid, n) -> m.set(uuid.toString(), n));
         s.set("size", size);
         s.set("show-shield", showShield);
+        s.set("transferred", transferred ? true : null);
         s.set("look", look);
         if (isPlaced()) {
             s.set("placed.world", world);
@@ -153,7 +187,7 @@ public final class Camp {
         Camp c = new Camp(id);
         c.owner = UUID.fromString(s.getString("owner"));
         c.ownerName = s.getString("owner-name", "?");
-        c.name = s.getString("name", c.ownerName + "'s Camp");
+        c.name = s.getString("name", defaultName(c.ownerName));
         c.open = s.getBoolean("open");
         c.color = DyeColor.valueOf(s.getString("color", "WHITE"));
         ConfigurationSection m = s.getConfigurationSection("members");
@@ -162,6 +196,7 @@ public final class Camp {
         }
         c.size = s.getInt("size");
         c.showShield = s.getBoolean("show-shield");
+        c.transferred = s.getBoolean("transferred");
         c.look = s.getString("look");
         if (s.isString("placed.world")) {
             Spot back = null;

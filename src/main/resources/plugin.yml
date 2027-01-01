@@ -11,6 +11,11 @@ commands:
     description: Get the item of one of your packed camps back.
     usage: /camp_recover [id] [player]
     permission: camps.use
+  camp_transfer:
+    description: Give the camp you're standing in to another player, if they accept.
+    usage: /camp-transfer <player>
+    aliases: [camp-transfer]
+    permission: camps.use
   camp_give:
     description: Give a camp's item to a player.
     usage: /camp_give <id> [player]
@@ -25,7 +30,7 @@ commands:
     permission: camps.admin
 permissions:
   camps.use:
-    description: Use /camp_recover for your own camps.
+    description: Use /camp_recover and /camp-transfer for your own camps.
     default: true
   camps.admin:
     description: Manage, pack and build in every camp; the admin commands.

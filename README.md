@@ -45,6 +45,7 @@ code into an empty camp. Codes are kept on the server; `/camps export` makes a f
 | --- | --- | --- |
 | `/camp_recover [id]` | Everyone | Lists your packed camps, or gives you one's item back |
 | `/camp_recover <id> <player>` | Admins | The same for someone else |
+| `/camp-transfer <player>` | Everyone | Offers the camp you're standing in to an online player. If they accept within a minute it's theirs, and you become a member |
 | `/camp_give <id> [player]` | Admins | A camp's item |
 | `/camps_admin` | Admins | Every camp: go there, repair its node, manage it, pack it up, get its item |
 | `/camps give <item> [player] [amount]` | Admins | Camp items: `frame`, `core`, `emitter`, `anchor`, `camp`, `size`, `tool` |

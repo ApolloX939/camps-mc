@@ -31,6 +31,11 @@ public final class Prompts implements Listener {
         p.sendMessage(Component.text(question + " (type it in chat, or \"cancel\")", NamedTextColor.AQUA));
     }
 
+    /** Drops the question a player hasn't answered yet. */
+    public void forget(Player p) {
+        waiting.remove(p.getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(AsyncChatEvent e) {
         Consumer<String> answer = waiting.remove(e.getPlayer().getUniqueId());

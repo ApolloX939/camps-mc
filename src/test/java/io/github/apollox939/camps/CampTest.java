@@ -116,6 +116,53 @@ class CampTest {
     }
 
     @Test
+    void transferSwapsTheOwnerAndKeepsEveryone() {
+        Camp c = sample();
+        UUID carol = UUID.randomUUID();
+        assertNull(c.transferTo(carol, "Carol"));
+        assertTrue(c.isOwner(carol));
+        assertEquals("Carol", c.ownerName);
+        assertEquals(java.util.Map.of(FRIEND, "Bob", OWNER, "Alice"), c.members);   // the old owner is a member now
+        assertEquals("Carol's Camp", c.name);                 // it had the name it was made with
+        assertNull(c.back);                                   // packing it doesn't send Carol to where Alice was
+        assertTrue(c.isPlaced());
+    }
+
+    @Test
+    void transferToAMemberMovesThemOutOfTheMembers() {
+        Camp c = sample();
+        c.name = "Base";
+        assertNull(c.transferTo(FRIEND, "Bob"));
+        assertEquals(java.util.Map.of(OWNER, "Alice"), c.members);
+        assertEquals("Base", c.name);
+    }
+
+    @Test
+    void noTransferWithoutRoomForTheOldOwnerOrToThemselves() {
+        Camp c = sample();
+        while (c.members.size() < Camp.MAX_MEMBERS) c.members.put(UUID.randomUUID(), "x");
+        assertTrue(c.transferTo(UUID.randomUUID(), "Carol").contains("full"));
+        assertTrue(c.isOwner(OWNER));
+        assertNull(c.transferTo(FRIEND, "Bob"));              // a member leaves a spot
+        assertEquals(Camp.MAX_MEMBERS, c.members.size());
+        assertTrue(sample().transferTo(OWNER, "Alice") != null);
+    }
+
+    /** A leftover item of it (they can be had again with /camp_recover) is no use to anyone but the new owner. */
+    @Test
+    void onlyTheOwnerSetsUpATransferredCamp() {
+        Camp c = sample();
+        assertTrue(c.canPlace(FRIEND) && c.canPlace(UUID.randomUUID()));
+        c.transferTo(FRIEND, "Bob");
+        YamlConfiguration yml = new YamlConfiguration();
+        c.save(yml);
+        Camp later = Camp.load(7, yml);
+        assertTrue(later.canPlace(FRIEND));
+        assertFalse(later.canPlace(OWNER));
+        assertFalse(later.canPlace(UUID.randomUUID()));
+    }
+
+    @Test
     void keysRoundTrip() {
         int[] p = Camp.unkey(Camp.key(-3, 12, 40));
         assertEquals(-3, p[0]);

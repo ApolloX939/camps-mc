@@ -79,6 +79,9 @@ public final class CampService {
         Camp c = id == 0 ? null : store.get(id);
         if (id != 0 && c == null) return "this camp's data is missing (camp " + id + ")";
         if (c != null && c.isPlaced()) return "this camp is already set up somewhere";
+        if (c != null && !c.canPlace(p.getUniqueId()) && !p.hasPermission(CampsPlugin.ADMIN)) {
+            return "it belongs to " + c.ownerName;
+        }
         World w = at.getWorld();
         int x = at.getX(), y = at.getY(), z = at.getZ();
         String why = whyNot(p, w, x, y, z, c == null ? 0 : c.size, null);
@@ -315,6 +318,12 @@ public final class CampService {
         int x = b.getX(), y = b.getY(), z = b.getZ();
         if (x == c.x && y == c.y && z == c.z) return true;
         return c.box().isFloor(x, y, z) && CampBlocks.isShell(b.getType());
+    }
+
+    /** Why a player couldn't build where the camp is (a claim, region or island), or null if they can. */
+    public String landDenies(Player p, Camp c) {
+        World w = Bukkit.getWorld(c.world);
+        return w == null || p.hasPermission(CampsPlugin.ADMIN) ? null : build.deny(p, w, c.box());
     }
 
     /** Recolors the camp: every camp block (all) or only those without a color of their own. */

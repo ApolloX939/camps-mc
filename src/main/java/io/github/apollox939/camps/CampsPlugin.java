@@ -40,7 +40,7 @@ public final class CampsPlugin extends JavaPlugin {
         pm.registerEvents(prompts, this);
         pm.registerEvents(new Menu.Listen(), this);
         Commands commands = new Commands(this);
-        for (String name : new String[] {"camp_recover", "camp_give", "camps_admin", "camps"}) {
+        for (String name : new String[] {"camp_recover", "camp_transfer", "camp_give", "camps_admin", "camps"}) {
             PluginCommand cmd = getCommand(name);
             if (cmd != null) {
                 cmd.setExecutor(commands);
