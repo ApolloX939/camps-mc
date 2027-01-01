@@ -1,6 +1,7 @@
 package io.github.apollox939.camps;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -24,7 +25,8 @@ public final class CampItems {
         ANCHOR(Material.CRYING_OBSIDIAN, "Dimensional Anchor", "Keeps a camp's space in place when it's set down"),
         CAMP(Material.LODESTONE, "Camp", "Place it to set up a camp; sneak-punch its camp node to pack it up"),
         SIZE(Material.AMETHYST_SHARD, "Camp Size Upgrade", "Grows a camp by 3 on each side (up to 4)"),
-        CUBE(Material.SHULKER_SHELL, "Camp Cube Upgrade", "Walls and a ceiling of camp base instead of the air shield"),
+        /** Gone: it does nothing, but is still known so a leftover one can't be used as a shulker shell. */
+        CUBE(Material.SHULKER_SHELL, "Camp Cube Upgrade", "No longer used"),
         TOOL(Material.RECOVERY_COMPASS, "Camp Data Tool", "Copy a camp as a code, or paste one into an empty camp");
 
         public final Material material;
@@ -39,6 +41,20 @@ public final class CampItems {
 
         public String id() {
             return name().toLowerCase();
+        }
+
+        /** The camp item with this ID, or null. */
+        public static Kind byId(String id) {
+            try {
+                return valueOf(id.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        /** The camp items there are to get. */
+        public static List<Kind> given() {
+            return Arrays.stream(values()).filter(k -> k != CUBE).toList();
         }
     }
 
@@ -96,12 +112,7 @@ public final class CampItems {
     public Kind kind(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         String k = item.getItemMeta().getPersistentDataContainer().get(kindKey, PersistentDataType.STRING);
-        if (k == null) return null;
-        try {
-            return Kind.valueOf(k.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return k == null ? null : Kind.byId(k);
     }
 
     public boolean is(ItemStack item, Kind kind) {

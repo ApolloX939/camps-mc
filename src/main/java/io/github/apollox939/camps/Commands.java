@@ -101,12 +101,8 @@ public final class Commands implements TabExecutor {
                 if (args.length == 2 && args[0].equalsIgnoreCase("export")) return export(s, args[1]);
                 if (args.length == 2 && args[0].equalsIgnoreCase("import")) return importFile(s, args[1]);
                 if (args.length < 2 || !args[0].equalsIgnoreCase("give")) return false;
-                CampItems.Kind kind;
-                try {
-                    kind = CampItems.Kind.valueOf(args[1].toUpperCase());
-                } catch (IllegalArgumentException e) {
-                    return err(s, "Items: " + kinds());
-                }
+                CampItems.Kind kind = CampItems.Kind.byId(args[1]);
+                if (kind == null || !CampItems.Kind.given().contains(kind)) return err(s, "Items: " + kinds());
                 Player to = target(s, args, 2);
                 if (to == null) return true;
                 Integer n = args.length > 3 ? number(args[3]) : Integer.valueOf(1);
@@ -154,7 +150,7 @@ public final class Commands implements TabExecutor {
 
     private static String kinds() {
         List<String> k = new ArrayList<>();
-        for (CampItems.Kind kind : CampItems.Kind.values()) k.add(kind.id());
+        for (CampItems.Kind kind : CampItems.Kind.given()) k.add(kind.id());
         return String.join(", ", k);
     }
 
@@ -169,7 +165,7 @@ public final class Commands implements TabExecutor {
                 if (files != null) out.addAll(List.of(files));
             }
             else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
-                for (CampItems.Kind k : CampItems.Kind.values()) out.add(k.id());
+                for (CampItems.Kind k : CampItems.Kind.given()) out.add(k.id());
             } else if (args.length == 3) players(out);
         } else if (cmd.getName().equals("camp_recover") || cmd.getName().equals("camp_give")) {
             if (args.length == 1) {
