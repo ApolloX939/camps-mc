@@ -143,15 +143,12 @@ public final class CampService {
         List<Player> inside = playersIn(w, box);
         Region.clear(w, box);
         try {
+            List<Region.Piece> land = new ArrayList<>();
             for (int n = 0; n <= c.size; n++) {
                 List<Box> parts = shell(c.x, c.y, c.z, n);
-                for (int i = 0; i < parts.size(); i++) {
-                    if (Region.exists(folder, land(n, i))) {
-                        Region.place(w, parts.get(i), folder, land(n, i));
-                        Region.delete(folder, land(n, i));
-                    }
-                }
+                for (int i = 0; i < parts.size(); i++) land.add(new Region.Piece(parts.get(i), land(n, i)));
             }
+            putBack(w, folder, land);
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Couldn't put the land back under camp " + c.id, e);
         }
@@ -204,19 +201,20 @@ public final class CampService {
         }
         Box box = Box.camp(c.x, c.y, c.z, n);
         boolean wasKept = c.kept.remove(n);
+        for (Box part : parts) Region.clear(w, part);
+        List<Region.Piece> ring = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             Box part = parts.get(i);
-            Region.clear(w, part);
-            try {
-                if (wasKept && Region.exists(folder, kept(n, i))) {
-                    Region.place(w, part, folder, kept(n, i));
-                    Region.delete(folder, kept(n, i));
-                } else if (part.minY() == box.minY()) {
-                    floor(c, w, new Box(part.minX(), part.minY(), part.minZ(), part.maxX(), part.minY(), part.maxZ()));
-                }
-            } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Couldn't bring back the ring of camp " + c.id, e);
+            if (wasKept && Region.exists(folder, kept(n, i))) {
+                ring.add(new Region.Piece(part, kept(n, i)));
+            } else if (part.minY() == box.minY()) {
+                floor(c, w, new Box(part.minX(), part.minY(), part.minZ(), part.maxX(), part.minY(), part.maxZ()));
             }
+        }
+        try {
+            putBack(w, folder, ring);
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.SEVERE, "Couldn't bring back the ring of camp " + c.id, e);
         }
         c.size = n;
         for (Box part : parts) rememberUnder(c, w, part);
@@ -239,22 +237,25 @@ public final class CampService {
         for (Box part : parts) {
             for (Player o : playersIn(w, part)) o.teleport(safe);
         }
-        for (int i = 0; i < parts.size(); i++) {
-            Region.clear(w, parts.get(i));
-            try {
-                if (Region.exists(folder, land(n, i))) {
-                    Region.place(w, parts.get(i), folder, land(n, i));
-                    Region.delete(folder, land(n, i));
-                }
-            } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Couldn't put the land back around camp " + c.id, e);
-            }
+        for (Box part : parts) Region.clear(w, part);
+        List<Region.Piece> land = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) land.add(new Region.Piece(parts.get(i), land(n, i)));
+        try {
+            putBack(w, folder, land);
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.SEVERE, "Couldn't put the land back around camp " + c.id, e);
         }
         for (Box part : parts) restoreUnder(c, w, part);
         c.kept.add(n);
         c.size = n - 1;
         store.save(c);
         return null;
+    }
+
+    /** Puts saved pieces back all at once (see Region.place), then deletes their saves. */
+    private static void putBack(World w, File folder, List<Region.Piece> pieces) throws IOException {
+        Region.place(w, folder, pieces);
+        for (Region.Piece p : pieces) Region.delete(folder, p.name());
     }
 
     /** The camp floor in a box's bottom layer, and the camp node if it's in it. */

@@ -6,14 +6,12 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.structure.Mirror;
-import org.bukkit.block.structure.StructureRotation;
+import org.bukkit.block.BlockState;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntitySnapshot;
@@ -33,8 +31,6 @@ import org.bukkit.util.Vector;
  * ride. Players are never saved or removed.
  */
 public final class Region {
-    private static final Random RANDOM = new Random();
-
     private Region() {}
 
     public static void save(World w, Box b, File folder, String name) throws IOException {
@@ -66,11 +62,40 @@ public final class Region {
         return new File(folder, name + ".nbt").exists();
     }
 
+    /** A saved box (name) and the box it goes back into. */
+    public record Piece(Box box, String name) {}
+
     /** Puts a saved box back with its corner at b's corner. */
     public static void place(World w, Box b, File folder, String name) throws IOException {
-        Structure s = Bukkit.getStructureManager().loadStructure(new File(folder, name + ".nbt"));
-        s.place(new Location(w, b.minX(), b.minY(), b.minZ()), false, StructureRotation.NONE, Mirror.NONE, 0, 1f,
-                RANDOM);
+        place(w, folder, List.of(new Piece(b, name)));
+    }
+
+    /**
+     * Puts saved boxes back, each with its corner at its box's corner; ones that weren't saved are skipped. The blocks
+     * of every box go in first, exactly as they were saved and without block updates, so nothing that leans on a block
+     * in another box or just outside them (a ladder, a door, a bed, a torch, a plant) breaks. The entities go in after
+     * all the blocks, so a painting's wall or an armor stand's floor is already there.
+     */
+    public static void place(World w, File folder, List<Piece> pieces) throws IOException {
+        List<Piece> found = new ArrayList<>();
+        for (Piece p : pieces) {
+            if (!exists(folder, p.name())) continue;
+            Structure s = Bukkit.getStructureManager().loadStructure(new File(folder, p.name() + ".nbt"));
+            placeBlocks(w, p.box(), s);
+            found.add(p);
+        }
+        for (Piece p : found) placeEntities(w, p.box(), folder, p.name());
+    }
+
+    private static void placeBlocks(World w, Box b, Structure s) {
+        if (s.getPalettes().isEmpty()) return;
+        for (BlockState saved : s.getPalettes().get(0).getBlocks()) {
+            Location l = new Location(w, b.minX() + saved.getX(), b.minY() + saved.getY(), b.minZ() + saved.getZ());
+            saved.copy(l).update(true, false);
+        }
+    }
+
+    private static void placeEntities(World w, Box b, File folder, String name) {
         File ents = new File(folder, name + ".entities.yml");
         if (!ents.exists()) return;
         YamlConfiguration yml = YamlConfiguration.loadConfiguration(ents);
