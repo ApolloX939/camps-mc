@@ -14,7 +14,8 @@ up again with everything inside. It's a port of the [Camps](https://gitlab.com/A
   it's a normal camp node.
 - **Punch the camp node** to see the camp's area for a minute (punch it again to hide it).
 - **Sneak-punch the camp node** (or dig it) to pack the camp up. Everything in it, chests and all, goes into the camp
-  item, and the land comes back as it was.
+  item, and the land comes back as it was: ladders, doors, beds, torches, plants, paintings, item frames and armor
+  stands included. The same goes for the ring of land that comes back when you take out a Size Upgrade.
 - **Sneak-punch a floor block** to swap it between base (concrete) and stained glass.
 - **Right-click a floor block with a dye** to give it its own color; a water bucket washes it off.
 
